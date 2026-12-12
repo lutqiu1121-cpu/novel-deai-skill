@@ -1,6 +1,27 @@
 # 小说活人感写作提示词（语料自算版）
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
+[![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-brightgreen.svg)](../../releases/tag/v1.0.0)
+[![Agent Skills](https://img.shields.io/badge/Agent-Skills-8A2BE2.svg)](#怎么用)
+[![Status: stable](https://img.shields.io/badge/status-stable-green.svg)](EVIDENCE.md)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](../../pulls)
+
 一份写给中文小说 / 网文的写作提示词。它不靠禁用词表，也不靠「多用语气词、长短句交错」这类配方，而是把**该有的骨架守住、把不该改的字别改坏、把口癖按概率留住**。所有词表与数值区间都由仓库自带的脚本在自有语料上现场统计，可复算。
+
+> 先看成稿：[口癖概率保留版](samples/xianxia_v5_tic.md) · [另一篇示例](samples/xianxia_v4.md)
+
+## 快速开始
+
+```bash
+git clone https://github.com/lutqiu1121-cpu/novel-deai-skill.git
+cd novel-deai-skill
+
+python3 recalc.py                 # 重算词表与参考区间
+python3 measure.py samples/       # 实测任一文本的各项密度
+```
+
+用法：把 `SKILL.md` 放进支持 Agent Skills 的工具的 skills 目录，或直接把它的正文作为系统提示词使用。推荐搭配旗舰级推理模型。
 
 ## 它解决什么
 
@@ -20,38 +41,34 @@
 
 ## 怎么用
 
-把 `SKILL.md` 放进支持 Agent Skills 的工具的 skills 目录，或直接把它的正文作为系统提示词使用。
-
 - **从零写**：给一句自己写的话当「原句保留」，模型只整理它周围的字；素材不足会先问，不硬造细节。
 - **改写**：默认「改最少、就地改」，能改一个词就不改一句。
 - **交付**：直接输出正文，不附指标、对比、规则说明或报告。
 
-推荐搭配旗舰级推理模型；轻量模型容易停在表面同义替换。生成后请自己通读一遍，按手感做最后微调。
+生成后请自己通读一遍，按手感做最后微调。
 
 ## 目录
 
-```
-SKILL.md          提示词正文
-语料与阈值表.md   自有语料构成、重算口径、27 项自有词表与参考区间
-measure.py        任意文本/目录的逐项实测
-recalc.py         倍率 R 重算脚本（读 corpus/ 四组）
-corpus/           复算用自有语料：green / draft / degraded / human
-samples/          本项目自行生成的示例成稿
-evidence/         脚本运行快照与重合体检快照
-EVIDENCE.md       创作过程记录（独立创作证据链索引）
-NOTICE.md         逐源许可、取用边界、发布排除清单
-LICENSE           MIT License
-```
+| 路径 | 内容 |
+|---|---|
+| `SKILL.md` | 提示词正文 |
+| `语料与阈值表.md` | 自有语料构成、重算口径、27 项自有词表与参考区间 |
+| `measure.py` / `recalc.py` | 逐项实测脚本 / 倍率 R 重算脚本 |
+| `corpus/` | 复算语料：green / draft / degraded / human 四组 |
+| `samples/` | 本项目自行生成的示例成稿 |
+| `evidence/` · `EVIDENCE.md` | 运行快照 · 创作过程证据链索引 |
+| `NOTICE.md` | 逐源许可、取用边界、发布排除清单 |
+| `LICENSE` | MIT License |
 
 ## 复算
 
 ```bash
-python3 recalc.py                 # 倍率 R 与词表筛选
-python3 recalc.py --json out.json # 可选导出
-python3 measure.py samples/       # 任意文本/目录的逐项实测
+python3 recalc.py                  # 倍率 R 与词表筛选（读 corpus/ 四组）
+python3 recalc.py --json out.json  # 可选导出
+python3 measure.py samples/        # 任意文本/目录的逐项实测
 ```
 
-`corpus/human/` 默认不含私人文字；放自己的口语文本进去即可复现人类锚一侧的对照数值。该列只用于展示，不影响词表筛选结果。
+`corpus/human/` 默认不含私人文字；放自己的口语文本进去即可复现人类锚一侧的对照数值。该列只用于展示，不影响词表筛选结果（倍率 R 只由绿区与退化侧决定）。
 
 ## 边界
 
