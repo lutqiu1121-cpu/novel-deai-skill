@@ -1,0 +1,24 @@
+# 上游参考仓库（不同许可，严禁进入本仓库）
+lieflat-less-ai-tone/
+novel-anti-ai-polish/
+oh-story-claudecode/
+novel-humanize/
+De-AI-Prompt-Enhancer-Writer-Booster-SKILL/
+qu-ai-wei/
+shuorenhua/
+ai-flavor-remover/
+
+# 上游金样例节选，非商业许可材料
+repo_fewshot.txt
+
+# 私人语料（默认不公开贡献者文字）
+corpus/human/*.txt
+corpus/human/*.md
+!corpus/human/README.md
+
+# 临时产物
+__pycache__/
+*.pyc
+recalc_result.json
+out.json
+.DS_Store
