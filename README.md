@@ -1,4 +1,11 @@
-# 中文小说写作 Skill
+# 小说活人感写作提示词
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
+[![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-brightgreen.svg)](../../releases/tag/v1.0.0)
+[![Agent Skills](https://img.shields.io/badge/Agent-Skills-8A2BE2.svg)](#使用)
+[![Status: stable](https://img.shields.io/badge/status-stable-green.svg)](EVIDENCE.md)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](../../pulls)
 
 面向中文小说和网文写作的提示词。重点是保留作者原意与人物声音，避免为了降低检测值而把文本改成统一腔调。
 
