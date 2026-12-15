@@ -21,9 +21,13 @@
 
 仓库附带词频测量和语料重算脚本，可用于比较文本版本。数值区间来自本项目现有语料，样本有限，只适合观察较长文本中的分布；短片段、对白和单一场景不宜按每千字凑数。检测分数不能判断文本来源，也不能代替作者对读感和质量的判断。
 
+`measure.py` 和 `recalc.py` 用于词频与语料统计。章节纯文字字数用 `wordcount.py` 检查：默认目标为 3000 字；统计时忽略空白、标点、Markdown 标题/格式符号和代码块，保留正文中的文字与数字。目录模式会递归统计 `.txt`、`.md`、`.markdown` 和 `.rst` 文件；低于目标会显示“未达标”，并以非零状态码退出，方便接入自动检查。
+
 ```bash
 python3 measure.py samples/
 python3 recalc.py
+python3 wordcount.py path/to/chapter.txt
+python3 wordcount.py path/to/chapters/ --min 3000
 ```
 
 ## 文件
@@ -31,7 +35,8 @@ python3 recalc.py
 - `SKILL.md`：提示词
 - `samples/`：示例文本
 - `corpus/`、`语料与阈值表.md`：复算用语料及统计口径
-- `measure.py`、`recalc.py`：测量与重算脚本
+- `measure.py`、`recalc.py`：词频测量与语料重算脚本
+- `wordcount.py`：纯文字字数与目标达标检查
 - `EVIDENCE.md`：规则取舍记录
 - `NOTICE.md`：第三方来源与许可边界
 - `LICENSE`：MIT License
