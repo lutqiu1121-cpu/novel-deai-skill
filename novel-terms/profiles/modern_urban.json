@@ -1,0 +1,21 @@
+{
+  "name": "modern_urban",
+  "description": "现代都市与轻奇幻命名profile，允许常见中文和拉丁字母，避免企业代号感。",
+  "min_length": 2,
+  "max_length": 12,
+  "allowed_chars_pattern": "^[A-Za-z\\u3400-\\u9fff·]+$",
+  "forbidden_chars": [],
+  "forbidden_patterns": ["^.*(?:Tech|Lab|Group|Inc\\.?)$"],
+  "discouraged_roots": ["暗影", "深渊", "末世", "裁决", "神座"],
+  "roots": ["林", "陈", "周", "许", "沈", "顾", "江", "苏", "陆", "程", "夏", "秋", "冬", "晨", "夕", "川", "泽", "宁", "安", "然", "清", "和", "远", "明", "星", "月", "云", "舟", "岚", "屿", "潮", "森", "禾", "夏"],
+  "prefixes": ["新", "老", "南", "北", "东", "西", "上", "下", "小", "大", "青", "白", "金", "银", "天", "海", "山", "河", "星", "月"],
+  "suffixes": ["街", "路", "巷", "店", "馆", "社", "队", "组", "公司", "工作室", "计划", "档案", "周刊", "俱乐部"],
+  "templates": ["{root}{suffix}", "{prefix}{root}", "{prefix}{root}{suffix}"],
+  "type_overrides": {
+    "person": {"min_length": 2, "max_length": 4, "suffixes": ["", "然", "宁", "舟", "川", "晴"]},
+    "place": {"min_length": 2, "max_length": 8, "suffixes": ["街", "路", "巷", "区", "广场", "公园", "码头"]},
+    "organization": {"min_length": 2, "max_length": 10, "suffixes": ["社", "队", "组", "工作室", "俱乐部", "档案室"]},
+    "technique": {"min_length": 2, "max_length": 8, "suffixes": ["式", "法", "术", "流程", "协议"]},
+    "item": {"min_length": 2, "max_length": 8, "suffixes": ["卡", "钥", "匣", "册", "表", "仪"]}
+  }
+}

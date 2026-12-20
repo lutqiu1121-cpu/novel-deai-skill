@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/novel-terms/registry.schema.json",
+  "title": "Novel term registry",
+  "type": "object",
+  "required": ["schema_version", "world_id", "profile", "created_at", "updated_at", "terms"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "world_id": {"type": "string", "minLength": 1},
+    "profile": {"type": "string", "minLength": 1},
+    "created_at": {"type": "string"},
+    "updated_at": {"type": "string"},
+    "terms": {"type": "array", "items": {"$ref": "term.schema.json"}}
+  },
+  "additionalProperties": false
+}

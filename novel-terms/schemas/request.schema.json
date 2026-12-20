@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/novel-terms/request.schema.json",
+  "title": "Novel term operation request",
+  "type": "object",
+  "required": ["action"],
+  "properties": {
+    "action": {"type": "string", "enum": ["init", "adopt", "validate", "propose", "audit", "rename", "concentration"]},
+    "registry": {"type": "string"},
+    "profile": {"type": "string"},
+    "world_id": {"type": "string"},
+    "output": {"type": "string"},
+    "name": {"type": "string"},
+    "new_name": {"type": "string"},
+    "type": {"type": "string", "enum": ["person", "place", "organization", "technique", "item", "title", "other"]},
+    "aliases": {"type": "array", "items": {"type": "string"}},
+    "gloss": {"type": "string"},
+    "source_ref": {"type": "string"},
+    "first_seen": {"type": "string"},
+    "roots": {"type": "array", "items": {"type": "string"}},
+    "brief": {"type": "string"},
+    "kind": {"type": "string", "enum": ["person", "place", "organization", "technique", "item", "title", "other"]},
+    "count": {"type": "integer", "minimum": 1, "maximum": 100},
+    "seed": {"type": "integer"},
+    "chapters": {"type": "array", "items": {"type": "string"}},
+    "keep_alias": {"type": "boolean"},
+    "reason": {"type": "string"}
+  },
+  "additionalProperties": false
+}

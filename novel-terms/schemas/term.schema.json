@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/novel-terms/term.schema.json",
+  "title": "Novel term",
+  "type": "object",
+  "required": [
+    "id",
+    "world_id",
+    "type",
+    "canonical",
+    "aliases",
+    "rejected_variants",
+    "status",
+    "culture_profile",
+    "gloss",
+    "source_ref"
+  ],
+  "properties": {
+    "id": {"type": "string", "pattern": "^TERM-[0-9]{4,}$"},
+    "world_id": {"type": "string", "minLength": 1},
+    "type": {
+      "type": "string",
+      "enum": ["person", "place", "organization", "technique", "item", "title", "other"]
+    },
+    "canonical": {"type": "string", "minLength": 1},
+    "aliases": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "rejected_variants": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "status": {"type": "string", "enum": ["candidate", "approved", "deprecated"]},
+    "culture_profile": {"type": "string", "minLength": 1},
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["form", "sense"],
+        "properties": {
+          "form": {"type": "string", "minLength": 1},
+          "sense": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "gloss": {"type": "string"},
+    "first_seen": {"type": "string"},
+    "source_ref": {"type": "string", "minLength": 1},
+    "checksum": {"type": "string"},
+    "notes": {"type": "string"}
+  },
+  "additionalProperties": false
+}
