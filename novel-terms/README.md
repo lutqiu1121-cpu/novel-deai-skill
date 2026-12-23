@@ -6,17 +6,18 @@
 
 ```bash
 python3 novel-terms/scripts/namer.py init \
-  --world-id shichen --profile shichen --output shichen_terms.json
+  --world-id demo_world --profile sino_fantasy --output demo_terms.json
 
 python3 novel-terms/scripts/namer.py adopt \
-  --registry shichen_terms.json --name 石尘 --type person \
-  --roots 石 尘 --gloss 主角 --source-ref 用户确认
+  --registry demo_terms.json --name 林远 --type person \
+  --roots 林 远 --gloss 主角 --source-ref 用户确认
 
-python3 novel-terms/scripts/namer.py validate --registry shichen_terms.json
+python3 novel-terms/scripts/namer.py validate --registry demo_terms.json
 python3 novel-terms/scripts/namer.py propose \
-  --registry shichen_terms.json --kind organization --count 12 --seed 7
+  --registry demo_terms.json --kind organization --brief 海边城邦同盟 \
+  --count 12 --seed 7 --channel mixed --max-per-root 2 --max-per-suffix 3
 python3 novel-terms/scripts/namer.py audit \
-  --registry shichen_terms.json path/to/chapters/
+  --registry demo_terms.json path/to/chapters/
 ```
 
 ## 命令
@@ -39,9 +40,11 @@ python3 novel-terms/scripts/namer.py audit \
 - 术语 schema：`schemas/term.schema.json`
 - 请求 schema：`schemas/request.schema.json`
 - 风格 profile schema：`schemas/style_profile.schema.json`
-- 内置 profile：`sino_fantasy`、`modern_urban`、`shichen`
+- 内置 profile：`sino_fantasy`、`modern_urban`
 
-`propose` 不调用外部模型，只组合 profile 中的词根、前缀、后缀和模板，并用同一套校验器过滤。它适合作为候选池起点，不负责语义理解或最终审美。
+`propose` 不调用外部模型，使用 `template`、`compound`、`brief` 三类本地通道生成候选，并用同一套校验器过滤。`brief` 会从命名简报中提取语义片段，避免只挖静态词根表；词根和后缀配额用于减少单批重复。它适合作为候选池起点，不负责最终语义理解或审美。
+
+公开 skill 仓库不存放具体未发布项目的专名、剧情或章节样例。项目专属 profile 与注册表保存在项目自己的目录中，不要提交到公开仓库。
 
 ## 测试
 

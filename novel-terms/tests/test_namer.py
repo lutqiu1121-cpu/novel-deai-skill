@@ -92,6 +92,30 @@ class NamerCLITest(unittest.TestCase):
             self.assertTrue(name.endswith(suffixes))
             self.assertFalse(any(name[index] == name[index + 1] for index in range(len(name) - 1)))
 
+    def test_propose_respects_root_diversity_quota(self):
+        code, payload = self.run_cli(
+            "propose", "--registry", str(self.registry), "--kind", "organization",
+            "--brief", "海边城邦同盟", "--count", "10", "--seed", "11", "--max-per-root", "1",
+        )
+        self.assertEqual(code, 0)
+        seen_roots = set()
+        for item in payload["candidates"]:
+            roots = set(item.get("roots") or [])
+            self.assertFalse(seen_roots & roots)
+            seen_roots.update(roots)
+
+    def test_propose_brief_channel_uses_semantic_roots(self):
+        code, payload = self.run_cli(
+            "propose", "--registry", str(self.registry), "--kind", "organization",
+            "--brief", "海边城邦同盟", "--count", "6", "--seed", "11", "--channel", "brief",
+        )
+        self.assertEqual(code, 0)
+        self.assertTrue(payload["candidates"])
+        allowed = {"海边", "边城", "城邦", "邦同", "同盟"}
+        for item in payload["candidates"]:
+            self.assertEqual(item["channel"], "brief")
+            self.assertTrue(set(item["roots"]) & allowed)
+
     def test_concentration_reports_repeated_root(self):
         for name in ("玄天宗", "玄天盟", "玄天会"):
             self.run_cli(
@@ -148,9 +172,9 @@ class NamerCLITest(unittest.TestCase):
         self.assertIn(".type 非法", payload["error"])
         self.assertIn(".status 非法", payload["error"])
 
-    def test_shichen_profile_rejects_known_bad_char(self):
+    def test_sino_fantasy_profile_rejects_known_bad_char(self):
         code, payload = self.run_cli(
-            "adopt", "--registry", str(self.registry), "--profile", "shichen",
+            "adopt", "--registry", str(self.registry), "--profile", "sino_fantasy",
             "--name", "沈魑", "--type", "person", "--roots", "魑", "--gloss", "测试", "--source-ref", "测试",
         )
         self.assertEqual(code, 1)

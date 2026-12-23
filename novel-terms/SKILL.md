@@ -78,6 +78,8 @@
 
 每通道先生成 5–10 倍候选，再去重、校验、排序。脚本提供确定性候选和集中度警报；模型负责语义贴合、解释和改写。最终候选必须由作者选定。
 
+本地 `propose` 只是候选池起点，不是封闭词表。它支持 `template`（模板）、`compound`（词根组合）和 `brief`（从命名简报中提取语义片段）三条通道，默认 `mixed` 混用；`--max-per-root` 与 `--max-per-suffix` 限制单批候选的集中度。若候选仍然重复或语义贴合不足，应更换通道、补充简报语义或交给写作模型改写，不能继续只挖同一份静态词根表。
+
 ## 5. 动态集中追踪
 
 同时检查注册表与历史候选中的：
@@ -104,20 +106,20 @@
 ## 7. 命令
 
 ```bash
-python3 novel-terms/scripts/namer.py init --world-id shichen --profile shichen --output shichen_terms.json
-python3 novel-terms/scripts/namer.py adopt --registry shichen_terms.json --name 石尘 --type person --roots 石 尘 --gloss 主角 --source-ref 用户确认
-python3 novel-terms/scripts/namer.py validate --registry shichen_terms.json
-python3 novel-terms/scripts/namer.py propose --registry shichen_terms.json --kind organization --brief 海边城邦同盟 --count 12 --seed 7
-python3 novel-terms/scripts/namer.py concentration --registry shichen_terms.json
-python3 novel-terms/scripts/namer.py audit --registry shichen_terms.json path/to/chapters/
-python3 novel-terms/scripts/namer.py rename --registry shichen_terms.json --old 赤礁联盟 --new-name 赤礁盟约 --keep-alias --reason 统一规范名
+python3 novel-terms/scripts/namer.py init --world-id demo_world --profile sino_fantasy --output demo_terms.json
+python3 novel-terms/scripts/namer.py adopt --registry demo_terms.json --name 林远 --type person --roots 林 远 --gloss 主角 --source-ref 用户确认
+python3 novel-terms/scripts/namer.py validate --registry demo_terms.json
+python3 novel-terms/scripts/namer.py propose --registry demo_terms.json --kind organization --brief 海边城邦同盟 --count 12 --seed 7 --channel mixed --max-per-root 2 --max-per-suffix 3
+python3 novel-terms/scripts/namer.py concentration --registry demo_terms.json
+python3 novel-terms/scripts/namer.py audit --registry demo_terms.json path/to/chapters/
+python3 novel-terms/scripts/namer.py rename --registry demo_terms.json --old 临海联盟 --new-name 临海盟约 --keep-alias --reason 统一规范名
 ```
 
 `propose` 不调用外部模型，结果是可复现的本地候选。需要语义生成时，把锚定卡、profile 和候选池交给写作模型，再把结果送回 `validate`。
 
 ## 8. 评测与验收
 
-先维护 30 个 golden cases，覆盖多音字、同音不同字、全称简称、组织、地名、功法、生僻字、改名与别名迁移。
+先维护 32 个 golden cases，覆盖多音字、同音不同字、全称简称、组织、地名、功法、生僻字、改名与别名迁移，以及简报语义通道和候选多样性配额。
 
 验收优先级：
 
@@ -128,6 +130,8 @@ python3 novel-terms/scripts/namer.py rename --registry shichen_terms.json --old 
 
 不让同一模型“生成后给自己打分”作为最终验收。每组实验保存模型、提示版本、profile、种子、词表版本和结果哈希。
 
-## 9. 《石尘》项目注意
+## 9. 项目 profile 与公开仓库边界
 
-《石尘》使用 `profiles/shichen.json`。已有名称如石尘、王守仁、阳玄子、纯阳宫、纯阳残诀、扎根、脱兔、藏锋、青云宗等，先采用并登记，不自动改名。profile 偏好常见字和日常语言，禁止“戥”等已明确不适合本书的生僻字；其他生僻字只提示，不一律否决。
+项目需要独立命名风格时，复制最近的 profile，修改词根、后缀、禁用模式与长度约束，并保存在项目自己的目录中。profile 只描述可复用规则，不写具体未发布作品的专名、剧情或章节内容。
+
+公开 skill 仓库不存放任何具体未发布项目的术语表、章节样例或项目专属 profile。项目注册表与私有 profile 留在项目目录，避免剧透和未授权公开。

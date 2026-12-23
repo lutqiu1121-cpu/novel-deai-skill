@@ -295,6 +295,29 @@ def registry_root_counts(registry: Dict) -> Counter:
     return counts
 
 
+def brief_roots_from_text(brief: str, suffixes: Sequence[str] = ()) -> List[str]:
+    if not brief:
+        return []
+    stopwords = {
+        "一个", "一些", "这个", "那个", "名字", "名称", "新宗", "宗门", "小城",
+        "城市", "人物", "地点", "组织", "功法", "物品", "请", "需要", "生成",
+        "关于", "用于", "的", "了", "和", "与", "及", "或", "在", "是", "有", "无",
+    }
+    chunks = []
+    ordered_suffixes = sorted((item for item in suffixes if item), key=len, reverse=True)
+    for run in re.findall(r"[\u3400-\u9fff]+", brief):
+        if len(run) <= 4:
+            chunks.append(run)
+        for suffix in ordered_suffixes:
+            if len(suffix) >= 2 and run.endswith(suffix):
+                chunks.append(suffix)
+                run = run[: -len(suffix)]
+                break
+        for index in range(0, len(run), 2):
+            chunks.append(run[index : index + 2])
+    return list(dict.fromkeys(item for item in chunks if item not in stopwords))
+
+
 def generate_candidates(
     profile: Dict,
     kind: str,
@@ -302,69 +325,132 @@ def generate_candidates(
     seed: int,
     registry: Dict,
     registry_path: Path,
+    brief: str = "",
+    max_per_root: int = 3,
+    max_per_suffix: int = 4,
+    channel: str = "mixed",
 ) -> List[Dict]:
     rng = random.Random(seed)
     config = type_config(profile, kind)
-    roots = list(profile.get("type_roots", {}).get(kind, profile.get("roots", [])))
+    base_roots = list(profile.get("type_roots", {}).get(kind, profile.get("roots", [])))
     prefixes = list(profile.get("prefixes", []))
     suffixes = list(config.get("suffixes", []))
+    brief_roots = brief_roots_from_text(brief, suffixes)
+    roots = list(dict.fromkeys(base_roots + brief_roots))
     templates = list(profile.get("templates", []))
     if not roots or not templates:
+        return []
+
+    available_channels = ["template"]
+    if len(roots) > 1:
+        available_channels.append("compound")
+    if brief_roots:
+        available_channels.append("brief")
+    if channel != "mixed":
+        available_channels = [item for item in available_channels if item == channel]
+    if not available_channels:
         return []
 
     used_roots = registry_root_counts(registry) + history_root_counts(registry_path)
     known_names = {normalize_name(name) for name in all_registered_names(registry)}
     seen = set()
     candidates = []
-    attempts = max(200, count * 100)
+    attempts = max(500, count * 200)
     for _ in range(attempts):
-        template = rng.choice(templates)
-        root = rng.choice(roots)
+        selected_channel = rng.choice(available_channels)
         prefix = rng.choice(prefixes) if prefixes else ""
         suffix = rng.choice(suffixes) if suffixes else ""
-        name = template.format(root=root, prefix=prefix, suffix=suffix)
+        template = rng.choice(templates)
+        required_roots = []
+        if selected_channel == "compound":
+            root1, root2 = rng.sample(roots, 2)
+            if kind == "person":
+                name = prefix + root1 + root2
+            elif kind in {"title", "other"}:
+                name = root1 + suffix + root2
+            else:
+                name = root1 + root2 + suffix
+            required_roots = [root1, root2]
+        else:
+            root_pool = brief_roots if selected_channel == "brief" and brief_roots else roots
+            root = rng.choice(root_pool)
+            name = template.format(root=root, prefix=prefix, suffix=suffix)
+            required_roots = [root]
         if not name or normalize_name(name) in seen or normalize_name(name) in known_names:
             continue
         if any(name[index] == name[index + 1] for index in range(len(name) - 1)):
             continue
-        if root and suffix and root == suffix:
+        if any(root and root == suffix for root in required_roots):
             continue
-        if kind in {"organization", "place"} and prefix and len(root) > 1 and "{prefix}" in template:
+        if kind in {"organization", "place"} and prefix and len(required_roots[0]) > 1 and "{prefix}" in template and selected_channel != "compound":
             continue
         if kind in {"organization", "place", "technique", "item"}:
-            if len(name) < 3 or not any(suffix and name.endswith(suffix) for suffix in suffixes):
+            if len(name) < 3 or not any(item and name.endswith(item) for item in suffixes):
                 continue
         seen.add(normalize_name(name))
-        issues = validate_name(name, profile, kind, registry)
+        issues = validate_name(name, profile, kind, registry, required_roots=required_roots)
         if has_errors(issues):
             continue
         warning_count = sum(item["severity"] == "warning" for item in issues)
-        matched_root = next((item for item in roots if item and item in name), "")
+        matched_roots = [item for item in required_roots if item and item in name]
         matched_suffix = next((item for item in suffixes if item and name.endswith(item)), "")
         score = 10.0 - 2.0 * warning_count
-        score -= 1.5 * used_roots.get(matched_root, 0)
+        score -= 1.5 * sum(used_roots.get(item, 0) for item in matched_roots)
         score -= 0.5 * sum(1 for term in registry.get("terms", []) if matched_suffix and term.get("canonical", "").endswith(matched_suffix))
+        if selected_channel == "brief":
+            score += 0.8
+        elif selected_channel == "compound":
+            score += 0.3
         score += rng.random()
         candidates.append(
             {
                 "name": name,
                 "kind": kind,
                 "score": round(score, 3),
-                "root": matched_root,
+                "root": matched_roots[0] if matched_roots else "",
+                "roots": matched_roots,
                 "suffix": matched_suffix,
-                "channel": template,
+                "channel": selected_channel,
                 "issues": issues,
             }
         )
     candidates.sort(key=lambda item: (-item["score"], item["name"]))
-    return candidates[:count]
+    selected = []
+    root_usage = Counter()
+    suffix_usage = Counter()
+    for candidate in candidates:
+        candidate_roots = candidate.get("roots") or ([candidate["root"]] if candidate.get("root") else [])
+        if max_per_root > 0 and any(root_usage[item] >= max_per_root for item in candidate_roots):
+            continue
+        suffix = candidate.get("suffix", "")
+        if suffix and max_per_suffix > 0 and suffix_usage[suffix] >= max_per_suffix:
+            continue
+        selected.append(candidate)
+        for item in candidate_roots:
+            root_usage[item] += 1
+        if suffix:
+            suffix_usage[suffix] += 1
+        if len(selected) >= count:
+            break
+    return selected
 
 
 def command_propose(args) -> int:
     registry_path = Path(args.registry)
     registry = load_registry(registry_path)
     profile = load_profile(args.profile or registry["profile"])
-    candidates = generate_candidates(profile, args.kind, args.count, args.seed, registry, registry_path)
+    candidates = generate_candidates(
+        profile,
+        args.kind,
+        args.count,
+        args.seed,
+        registry,
+        registry_path,
+        brief=args.brief or "",
+        max_per_root=args.max_per_root,
+        max_per_suffix=args.max_per_suffix,
+        channel=args.channel,
+    )
     emit(
         {
             "ok": True,
@@ -373,8 +459,11 @@ def command_propose(args) -> int:
             "kind": args.kind,
             "brief": args.brief or "",
             "seed": args.seed,
+            "channel": args.channel,
+            "max_per_root": args.max_per_root,
+            "max_per_suffix": args.max_per_suffix,
             "candidates": candidates,
-            "note": "脚本只提供确定性候选与校验；语义贴合、审美和最终命名仍由作者决定。",
+            "note": "脚本只提供确定性候选与校验；候选来自模板、词根组合和 brief 语义，并按词根/后缀配额去重。语义贴合、审美和最终命名仍由作者决定。",
         }
     )
     return 0 if candidates else 1
@@ -612,6 +701,9 @@ def build_parser() -> argparse.ArgumentParser:
     propose_parser.add_argument("--brief", default="")
     propose_parser.add_argument("--count", type=int, default=10)
     propose_parser.add_argument("--seed", type=int, default=0)
+    propose_parser.add_argument("--channel", choices=["mixed", "template", "compound", "brief"], default="mixed")
+    propose_parser.add_argument("--max-per-root", type=int, default=3)
+    propose_parser.add_argument("--max-per-suffix", type=int, default=4)
     propose_parser.set_defaults(func=command_propose)
 
     concentration_parser = subparsers.add_parser("concentration", help="检查词根与后缀集中度")
