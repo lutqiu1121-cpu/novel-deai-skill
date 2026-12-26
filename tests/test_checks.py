@@ -34,6 +34,10 @@ class FormatLintTests(unittest.TestCase):
         messages = [x["message"] for x in lint_text(text, "bad.txt")]
         self.assertTrue(any("不配对" in m for m in messages))
 
+    def test_markdown_links_are_not_flagged(self):
+        text = "1. [第一章　往南走](01_第一章_往南走.txt)\n2. ![封面](cover.png)\n"
+        self.assertEqual(lint_text(text, "00_目录.md"), [])
+
 
 class MeasureTests(unittest.TestCase):
     def test_new_distribution_keys(self):

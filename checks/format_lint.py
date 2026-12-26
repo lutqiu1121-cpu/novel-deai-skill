@@ -45,6 +45,16 @@ def add(issues, kind, line_no, message, snippet=""):
     })
 
 
+def mask_markdown(line):
+    """Markdown 链接目标、图片目标、行内代码和有序列表序号不是正文标点。"""
+    line = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", line)
+    line = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line)
+    line = re.sub(r"<https?://[^>]+>", "", line)
+    line = re.sub(r"`[^`]*`", "", line)
+    line = re.sub(r"^(\s*)\d+\.\s+", r"\1", line)
+    return line
+
+
 def lint_text(text, path):
     issues = []
     if text.startswith("\ufeff"):
@@ -58,27 +68,28 @@ def lint_text(text, path):
     for i, line in enumerate(lines, 1):
         if re.search(ZERO_WIDTH, line):
             add(issues, "error", i, "行内有零宽字符", line)
-        if not re.search("[" + CJK + "]", line):
+        masked = mask_markdown(line)
+        if not re.search("[" + CJK + "]", masked):
             continue
 
         # 中文行里的半角引号。英文缩写里的撇号不误报。
-        for m in re.finditer(HALF_QUOTES, line):
+        for m in re.finditer(HALF_QUOTES, masked):
             ch = m.group(0)
-            if ch == "'" and re.search(r"[A-Za-z]'[A-Za-z]", line):
+            if ch == "'" and re.search(r"[A-Za-z]'[A-Za-z]", masked):
                 continue
             add(issues, "error", i, "中文行内有半角引号，改为全角引号", line)
 
         # 半角标点紧挨中文。数字、英文缩写里的标点不误报。
-        for m in re.finditer(r"[" + CJK + r"][" + HALF_PUNCT + r"]|[" + HALF_PUNCT + r"][" + CJK + r"]", line):
+        for m in re.finditer(r"[" + CJK + r"][" + HALF_PUNCT + r"]|[" + HALF_PUNCT + r"][" + CJK + r"]", masked):
             add(issues, "error", i, "中文行内有半角标点，改为全角标点", line)
 
-        if re.search(r"\.[.]{2,}", line):
+        if re.search(r"\.[.]{2,}", masked):
             add(issues, "warning", i, "中文行内用 ... 作省略号，建议改为 ……", line)
-        if re.search(r"[" + CJK + r"][ \t]+[" + CJK + r"]", line):
+        if re.search(r"[" + CJK + r"][ \t]+[" + CJK + r"]", masked):
             add(issues, "warning", i, "中文之间有多余空格", line)
-        if re.search(r"[" + CJK + r"][()]|[()][" + CJK + r"]", line):
+        if re.search(r"[" + CJK + r"][()]|[()][" + CJK + r"]", masked):
             add(issues, "warning", i, "中文行内用半角括号，建议改为全角括号", line)
-        if re.search(r"([，。！？；：、])\1+", line):
+        if re.search(r"([，。！？；：、])\1+", masked):
             add(issues, "warning", i, "连续重复标点", line)
 
     for left, right, label in (("“", "”", "双引号"), ("‘", "’", "单引号")):
