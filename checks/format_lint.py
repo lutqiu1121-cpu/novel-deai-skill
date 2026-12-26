@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""发布前形式预检：只查标点、引号、空白和文件格式，不改正文。
+"""章节交付前形式预检：只查标点、引号、空白和文件格式，不改正文。
 
 用法:
   python3 checks/format_lint.py <文件或目录> [--json]
@@ -91,7 +91,7 @@ def lint_text(text, path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="小说正文发布前形式预检（只报告，不改文件）")
+    ap = argparse.ArgumentParser(description="小说正文章节交付前形式预检（只报告，不改文件）")
     ap.add_argument("paths", nargs="+", help="章节文件或目录")
     ap.add_argument("--json", action="store_true", help="输出 JSON")
     args = ap.parse_args()

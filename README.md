@@ -27,7 +27,7 @@
 
 `measure.py` 和 `recalc.py` 用于词频与语料统计。章节纯文字字数用 `wordcount.py` 检查：默认目标为 3000 字；统计时忽略空白、标点、Markdown 标题/格式符号和代码块，保留正文中的文字与数字。目录模式会递归统计 `.txt`、`.md`、`.markdown` 和 `.rst` 文件；低于目标会显示“未达标”，并以非零状态码退出，方便接入自动检查。
 
-发布前还可以用 `checks/format_lint.py` 做标点、引号和文件格式预检，用 `style_audit.py` 建立本书文风基线并检查跨章漂移。两者都只报告，不自动改正文；平台相关说法放在 `platform_profiles/`，并区分已验证与待验证。
+每章交付前用 `checks/format_lint.py` 做标点、引号和文件格式预检，并用 `measure.py` 看分布；`style_audit.py` 用来建立本书文风基线并检查跨章漂移。这些只报告，不自动改正文；平台相关说法放在 `platform_profiles/`，并区分已验证与待验证。
 
 ```bash
 python3 measure.py samples/
@@ -47,7 +47,7 @@ python3 tests/test_checks.py
 - `corpus/`、`语料与阈值表.md`：复算用语料及统计口径
 - `measure.py`、`recalc.py`：词频测量与语料重算脚本
 - `wordcount.py`：纯文字字数与目标达标检查
-- `checks/format_lint.py`：发布前标点、引号与文件格式预检
+- `checks/format_lint.py`：章节交付前标点、引号与文件格式预检
 - `style_audit.py`：本书文风基线与跨章漂移审计
 - `platform_profiles/`：平台规则与验证状态
 - `EVIDENCE.md`：规则取舍记录
