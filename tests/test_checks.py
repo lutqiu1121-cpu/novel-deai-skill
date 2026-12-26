@@ -38,6 +38,17 @@ class FormatLintTests(unittest.TestCase):
         text = "1. [第一章　往南走](01_第一章_往南走.txt)\n2. ![封面](cover.png)\n"
         self.assertEqual(lint_text(text, "00_目录.md"), [])
 
+    def test_prose_rejects_indent_blank_and_tab(self):
+        text = "　　第一段。\n\n  第二段。\n第三段\t有制表符。\n"
+        messages = [x["message"] for x in lint_text(text, "01.txt", prose=True)]
+        self.assertTrue(any("空行" in m for m in messages))
+        self.assertTrue(any("缩进" in m for m in messages))
+        self.assertTrue(any("Tab" in m for m in messages))
+
+    def test_prose_clean_plain_text(self):
+        text = "他说：“你好。”\n雪落下来。\n"
+        self.assertEqual(lint_text(text, "01.txt", prose=True), [])
+
 
 class MeasureTests(unittest.TestCase):
     def test_new_distribution_keys(self):

@@ -55,7 +55,7 @@ def mask_markdown(line):
     return line
 
 
-def lint_text(text, path):
+def lint_text(text, path, prose=False):
     issues = []
     if text.startswith("\ufeff"):
         add(issues, "error", 1, "文件带 BOM，保存为无 BOM 的 UTF-8")
@@ -68,6 +68,16 @@ def lint_text(text, path):
     for i, line in enumerate(lines, 1):
         if re.search(ZERO_WIDTH, line):
             add(issues, "error", i, "行内有零宽字符", line)
+        if prose:
+            if not line.strip():
+                add(issues, "error", i, "有空行：正文只用回车分段，不留空行", line)
+                continue
+            if line[0] in (" ", "　", "\t"):
+                add(issues, "error", i, "段首有缩进：正文不加全角或半角缩进", line)
+            if "\t" in line:
+                add(issues, "error", i, "含 Tab：正文不使用 Tab", line)
+            if line != line.rstrip():
+                add(issues, "warning", i, "行尾有多余空格", line)
         masked = mask_markdown(line)
         if not re.search("[" + CJK + "]", masked):
             continue
@@ -122,7 +132,7 @@ def main():
             report.append({"file": path, "error": f"读取失败: {e}", "issues": []})
             errors += 1
             continue
-        issues = lint_text(text, path)
+        issues = lint_text(text, path, prose=path.endswith(".txt"))
         e = sum(1 for x in issues if x["kind"] == "error")
         w = len(issues) - e
         errors += e
