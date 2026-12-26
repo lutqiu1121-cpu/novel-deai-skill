@@ -54,10 +54,21 @@ class MeasureTests(unittest.TestCase):
     def test_new_distribution_keys(self):
         r = measure("他说：“你好。”\n\n雪落在屋檐上，慢慢压弯了草。\n")
         for key in ("标点/k", "对话占比", "段长P10", "段长P50", "段长P90",
-                    "句长CV", "句首重复率", "3gram重复率", "MATTR"):
+                    "句长CV", "句首重复率", "3gram重复率", "MATTR",
+                    "对白段占比", "含对白段占比", "最长连续对白段", "最长连续纯对白段",
+                    "台词句均长", "台词句长P90", "对话标签率"):
             self.assertIn(key, r)
         self.assertTrue(0 <= r["对话占比"] <= 1)
         self.assertTrue(0 <= r["MATTR"] <= 1)
+
+    def test_dialogue_distribution_metrics(self):
+        text = "“你好。”他说。\n“走。”\n雪落下来。\n“等等。”掌柜把簿子合上。\n"
+        r = measure(text)
+        self.assertEqual(r["对白段占比"], 0.75)
+        self.assertEqual(r["最长连续对白段"], 2)
+        self.assertEqual(r["最长连续纯对白段"], 2)
+        self.assertGreater(r["台词句均长"], 0)
+        self.assertEqual(r["对话标签率"], 0.33)
 
 
 class StyleAuditTests(unittest.TestCase):

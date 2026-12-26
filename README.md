@@ -50,6 +50,7 @@ python3 tests/test_checks.py
 - `checks/format_lint.py`：章节交付前标点、引号与文件格式预检
 - `style_audit.py`：本书文风基线与跨章漂移审计
 - `platform_profiles/`：平台规则与验证状态
+- `references/对白与场景检查.md`：对白比例、场景四件套、视角与信息释放的自检参考
 - `EVIDENCE.md`：规则取舍记录
 - `NOTICE.md`：第三方来源与许可边界
 - `LICENSE`：MIT License

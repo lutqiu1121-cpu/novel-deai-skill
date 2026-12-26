@@ -82,6 +82,35 @@ def measure(text):
     pl = [len(re.findall(r"[\u4e00-\u9fff]", p)) for p in paras]
     dialogue = "".join(re.findall(r"“[^”]*”", text))
     dialogue_cjk = len(re.findall(r"[\u4e00-\u9fff]", dialogue))
+    quote_sents = []
+    for q in re.findall(r"“([^”]*)”", text):
+        for s in re.split(r"[。！？!?…]+", q):
+            n = len(re.findall(r"[\u4e00-\u9fff]", s))
+            if n:
+                quote_sents.append(n)
+    dialogue_paras = [p for p in paras if p.lstrip().startswith("“")]
+    containing_paras = [p for p in paras if "“" in p]
+    max_run = 0
+    run = 0
+    max_pure_run = 0
+    pure_run = 0
+    tagged = 0
+    for p in paras:
+        if p.lstrip().startswith("“"):
+            run += 1
+            max_run = max(max_run, run)
+            outside = re.sub(r"“[^”]*”", "", p)
+            outside_cjk = len(re.findall(r"[\u4e00-\u9fff]", outside))
+            if outside_cjk <= 6:
+                pure_run += 1
+                max_pure_run = max(max_pure_run, pure_run)
+            else:
+                pure_run = 0
+            if re.search(r"(说道|说|问道|问|答道|答|喊道|喊|叫道|叫|嚷道|嚷|低声道|低声|开口道|开口|应道|应了一声|回了一句|回了句)", outside):
+                tagged += 1
+        else:
+            run = 0
+            pure_run = 0
     starts = []
     for s in sents:
         clean_s = re.sub(r"[^\u4e00-\u9fff]", "", s)
@@ -114,6 +143,13 @@ def measure(text):
         "段长P50": round(_percentile(pl, 0.5), 1),
         "段长P90": round(_percentile(pl, 0.9), 1),
         "对话占比": round(dialogue_cjk / len(cjk_chars), 2) if cjk_chars else 0.0,
+        "对白段占比": round(len(dialogue_paras) / len(paras), 2) if paras else 0.0,
+        "含对白段占比": round(len(containing_paras) / len(paras), 2) if paras else 0.0,
+        "最长连续对白段": max_run,
+        "最长连续纯对白段": max_pure_run,
+        "台词句均长": round(statistics.mean(quote_sents), 1) if quote_sents else 0,
+        "台词句长P90": round(_percentile(quote_sents, 0.9), 1) if quote_sents else 0,
+        "对话标签率": round(tagged / len(dialogue_paras), 2) if dialogue_paras else 0.0,
         "句首重复率": round(1 - len(set(starts)) / len(starts), 2) if starts else 0.0,
         "3gram重复率": _ngram_repeat(clean_cjk),
         "MATTR": _mattr(cjk_chars),
