@@ -45,12 +45,49 @@ LOGICS = [
 ]
 
 
+def _percentile(xs, q):
+    if not xs:
+        return 0.0
+    xs = sorted(xs)
+    pos = (len(xs) - 1) * q
+    lo = int(pos)
+    hi = min(lo + 1, len(xs) - 1)
+    frac = pos - lo
+    return xs[lo] + (xs[hi] - xs[lo]) * frac
+
+
+def _mattr(chars, window=50):
+    if not chars:
+        return 0.0
+    if len(chars) <= window:
+        return round(len(set(chars)) / len(chars), 3)
+    vals = [len(set(chars[i:i + window])) / window for i in range(len(chars) - window + 1)]
+    return round(sum(vals) / len(vals), 3)
+
+
+def _ngram_repeat(chars, n=3):
+    if len(chars) < n:
+        return 0.0
+    grams = [chars[i:i + n] for i in range(len(chars) - n + 1)]
+    return round(1 - len(set(grams)) / len(grams), 3)
+
+
 def measure(text):
     k = max(0.35, len("".join(text.split())) / 1000.0)
     sents = [s for s in re.split(r"[。！？!?]+", text) if s.strip()]
     paras = [p for p in text.split("\n") if p.strip()]
+    cjk_chars = re.findall(r"[\u4e00-\u9fff]", text)
+    clean_cjk = "".join(cjk_chars)
     sl = [len(re.findall(r"[\u4e00-\u9fff]", s)) for s in sents]
     pl = [len(re.findall(r"[\u4e00-\u9fff]", p)) for p in paras]
+    dialogue = "".join(re.findall(r"“[^”]*”", text))
+    dialogue_cjk = len(re.findall(r"[\u4e00-\u9fff]", dialogue))
+    starts = []
+    for s in sents:
+        clean_s = re.sub(r"[^\u4e00-\u9fff]", "", s)
+        if len(clean_s) >= 2:
+            starts.append(clean_s[:2])
+    punct = "，。！？；：、,.!?;:…—"
 
     def cv(xs):
         return round(statistics.pstdev(xs) / statistics.mean(xs), 2) if len(xs) > 1 and statistics.mean(xs) else 0.0
@@ -67,10 +104,19 @@ def measure(text):
         "了/k": round(text.count("了") / k, 1),
         "是……的/k": round(len(re.findall(r"是[^，。！？\n“”\"]{1,18}的", text)) / k, 1),
         "引号/k": round(text.count("“") / k, 1),
+        "标点/k": round(sum(text.count(c) for c in punct) / k, 1),
         "句均长": round(statistics.mean(sl), 1) if sl else 0,
         "句长CV": cv(sl),
+        "句长P50": round(_percentile(sl, 0.5), 1),
         "段均长": round(statistics.mean(pl), 1) if pl else 0,
         "段长CV": cv(pl),
+        "段长P10": round(_percentile(pl, 0.1), 1),
+        "段长P50": round(_percentile(pl, 0.5), 1),
+        "段长P90": round(_percentile(pl, 0.9), 1),
+        "对话占比": round(dialogue_cjk / len(cjk_chars), 2) if cjk_chars else 0.0,
+        "句首重复率": round(1 - len(set(starts)) / len(starts), 2) if starts else 0.0,
+        "3gram重复率": _ngram_repeat(clean_cjk),
+        "MATTR": _mattr(cjk_chars),
     }
 
 

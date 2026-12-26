@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""新检查工具的回归测试。运行: python3 tests/test_checks.py"""
+import os
+import sys
+import json
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+if os.path.join(ROOT, "checks") not in sys.path:
+    sys.path.insert(0, os.path.join(ROOT, "checks"))
+
+from format_lint import lint_text
+from measure import measure
+import style_audit
+
+
+class FormatLintTests(unittest.TestCase):
+    def test_clean_text(self):
+        text = "他说：“你好。”\n雪落下来。\n"
+        self.assertEqual(lint_text(text, "clean.txt"), [])
+
+    def test_halfwidth_quotes_and_punctuation(self):
+        text = '他说:"你好"。\n第二行,有半角逗号。\n'
+        messages = [x["message"] for x in lint_text(text, "bad.txt")]
+        self.assertTrue(any("半角引号" in m for m in messages))
+        self.assertTrue(any("半角标点" in m for m in messages))
+
+    def test_unpaired_quotes(self):
+        text = "“没有结束。\n"
+        messages = [x["message"] for x in lint_text(text, "bad.txt")]
+        self.assertTrue(any("不配对" in m for m in messages))
+
+
+class MeasureTests(unittest.TestCase):
+    def test_new_distribution_keys(self):
+        r = measure("他说：“你好。”\n\n雪落在屋檐上，慢慢压弯了草。\n")
+        for key in ("标点/k", "对话占比", "段长P10", "段长P50", "段长P90",
+                    "句长CV", "句首重复率", "3gram重复率", "MATTR"):
+            self.assertIn(key, r)
+        self.assertTrue(0 <= r["对话占比"] <= 1)
+        self.assertTrue(0 <= r["MATTR"] <= 1)
+
+
+class StyleAuditTests(unittest.TestCase):
+    def test_baseline_and_audit(self):
+        with tempfile.TemporaryDirectory() as d:
+            for i in range(1, 6):
+                with open(os.path.join(d, f"0{i}.txt"), "w", encoding="utf-8") as f:
+                    f.write(f"第{i}章。他说：“你好。”\n雪落在屋檐上，慢慢压弯了草。\n")
+            base = style_audit.build_baseline(d, 3)
+            self.assertEqual(len(base["chapters"]), 3)
+            base_path = os.path.join(d, "base.json")
+            with open(base_path, "w", encoding="utf-8") as f:
+                json.dump(base, f, ensure_ascii=False)
+            result = style_audit.audit(d, base_path, window=2, threshold=3.5)
+            self.assertEqual([x["chapter"] for x in result["chapters"]], ["04.txt", "05.txt"])
+            self.assertEqual(len(result["rolling_windows"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
