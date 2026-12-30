@@ -42,7 +42,10 @@ python3 tests/test_checks.py
 
 ## 文件
 
-- `SKILL.md`：提示词
+- [主 Skill](SKILL.md)：写前准备、写作、回读与交付；长篇另按建档、章纲和伏笔台账执行
+- [整章修订与文风校准](references/整章修订与文风校准.md)：改成稿、修局部措辞或校准作者文风时按需读
+- [连载诊断与网文技法](references/连载诊断与网文技法.md)：有连载反馈、网文专项需求或多卷管理任务时按需读
+- [命名与术语模块](novel-terms/SKILL.md)：起名、改名及术语一致性检查时按需读
 - `samples/`：示例文本
 - `corpus/`、`语料与阈值表.md`：复算用语料及统计口径
 - `measure.py`、`recalc.py`：词频测量与语料重算脚本
